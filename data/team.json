@@ -1,0 +1,73 @@
+{
+  "currentUserId": "alex-morgan",
+  "members": [
+    {
+      "id": "alex-morgan",
+      "name": "Alex Morgan",
+      "email": "alex.morgan@example.com",
+      "role": "Manager",
+      "date": "2026-12-01",
+      "used": 840,
+      "allocated": 2000
+    },
+    {
+      "id": "maya-chen",
+      "name": "Maya Chen",
+      "email": "maya.chen@example.com",
+      "role": "Employee",
+      "date": "2026-12-02",
+      "used": 625,
+      "allocated": 1500
+    },
+    {
+      "id": "noah-patel",
+      "name": "Noah Patel",
+      "email": "noah.patel@example.com",
+      "role": "Employee",
+      "date": "2026-12-03",
+      "used": 380,
+      "allocated": 1000
+    },
+    {
+      "id": "sofia-reed",
+      "name": "Sofia Reed",
+      "email": "sofia.reed@example.com",
+      "role": "Employee",
+      "date": "2026-12-04",
+      "used": 240,
+      "allocated": 750
+    }
+  ],
+  "pendingInvites": [
+    {
+      "id": "leo-park",
+      "name": "Leo Park",
+      "email": "leo.park@example.com",
+      "role": "Employee",
+      "date": "2026-12-16"
+    },
+    {
+      "id": "iris-wells",
+      "name": "Iris Wells",
+      "email": "iris.wells@example.com",
+      "role": "Employee",
+      "date": "2026-12-16"
+    }
+  ],
+  "otherInvites": [
+    {
+      "id": "department-0",
+      "department": "Product Design",
+      "invitedBy": "Sam Ellis",
+      "date": "2026-12-18",
+      "status": "pending"
+    },
+    {
+      "id": "department-1",
+      "department": "Sales Operations",
+      "invitedBy": "Ava Cruz",
+      "date": "2026-12-18",
+      "status": "pending"
+    }
+  ]
+}

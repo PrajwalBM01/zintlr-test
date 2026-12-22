@@ -1,7 +1,16 @@
 "use client"
 
-import { useState, type FormEvent } from "react"
-import { Search, UserPlus } from "lucide-react"
+import { useEffect, useState, type FormEvent } from "react"
+import { Search, UserPlus, EllipsisVertical, LoaderCircle } from "lucide-react"
+import type { Team } from "@/lib/team"
+import { toast } from "@/components/ui/toast"
+import { Badge } from "@/components/ui/badge"
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+} from "@/components/ui/dropdown-menu"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import {
@@ -22,29 +31,6 @@ import {
 } from "@/components/ui/table"
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs"
 
-type Person = { name: string; email: string; role: string; status: string }
-function person(name: string, role = "Member", status = "Active"): Person {
-  return {
-    name,
-    email: name.toLowerCase().replaceAll(" ", ".") + "@example.com",
-    role,
-    status,
-  }
-}
-const members = [
-  person("Alex Morgan", "Manager"),
-  person("Maya Chen"),
-  person("Noah Patel"),
-  person("Sofia Reed"),
-]
-const pending = [
-  person("Leo Park", "Member", "Pending"),
-  person("Iris Wells", "Member", "Pending"),
-]
-const archived = [
-  person("Sam Ellis", "Member", "Expired"),
-  person("Ava Cruz", "Member", "Declined"),
-]
 const tabs = ["Team members", "Pending invites", "Other invites"]
 const colors = [
   "bg-violet-100 text-violet-800",
@@ -52,9 +38,6 @@ const colors = [
   "bg-amber-100 text-amber-800",
   "bg-sky-100 text-sky-800",
 ]
-const usage = [840, 625, 380, 240]
-const initialCredits = ["2000", "1500", "1000", "750"]
-
 function SearchField({
   label,
   value,
@@ -106,39 +89,63 @@ function EmptyRow({ columns }: { columns: number }) {
     </TableRow>
   )
 }
-function matches(row: Person, query: string) {
+function matches(row: object, query: string) {
   return Object.values(row)
     .join(" ")
     .toLowerCase()
     .includes(query.trim().toLowerCase())
 }
-function TeamSection() {
-  const [invites, setInvites] = useState(pending)
+type SectionProps = {
+  team: Team
+  busy: boolean
+  mutate: (body: Record<string, unknown>) => Promise<void>
+}
+const dateLabel = (date: string) =>
+  new Date(date + "T00:00:00Z").toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  })
+function TeamSection({ team, busy, mutate }: SectionProps) {
   const [tab, setTab] = useState(tabs[0])
   const [query, setQuery] = useState("")
   const [open, setOpen] = useState(false)
   const [error, setError] = useState("")
-  const groups = [members, invites, archived]
-  function invite(event: FormEvent<HTMLFormElement>) {
+  async function invite(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const data = new FormData(event.currentTarget)
-    const name = String(data.get("name")).trim()
-    const email = String(data.get("email")).trim().toLowerCase()
-    if (!name) {
-      setError("Enter a name.")
-      return
+    const fields = new FormData(event.currentTarget)
+    setError("")
+    try {
+      await mutate({ action: "invite", ...Object.fromEntries(fields) })
+      setOpen(false)
+      setTab(tabs[1])
+      setQuery("")
+      toast.add({ type: "success", title: "Invitation added." })
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not add invite.")
     }
-    if ([...members, ...invites].some((row) => row.email === email)) {
-      setError("This person is already a member or has a pending invite.")
-      return
-    }
-    setInvites([{ name, email, role: "Member", status: "Pending" }, ...invites])
-    setOpen(false)
-    setQuery("")
-    setTab(tabs[1])
   }
+  async function act(body: Record<string, unknown>, message: string) {
+    try {
+      await mutate(body)
+      toast.add({ type: "success", title: message })
+    } catch (e) {
+      toast.add({
+        type: "error",
+        title: e instanceof Error ? e.message : "Could not update team.",
+      })
+    }
+  }
+  const groups = [team.members, team.pendingInvites]
+  const peopleByTab = groups.map((people) =>
+    people.filter((row) => matches(row, query))
+  )
+  const departments = team.otherInvites.filter(
+    (row) => row.status === "pending" && matches(row, query)
+  )
   return (
-    <section aria-labelledby="team-heading">
+    <section aria-labelledby="team-heading" className="team">
       <h1
         id="team-heading"
         className="mb-5 text-3xl font-semibold tracking-tight"
@@ -149,15 +156,16 @@ function TeamSection() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <TabsList
             aria-label="Manage team"
-            className="max-w-full rounded-lg group-data-horizontal/tabs:h-9"
+            className="max-w-full justify-start rounded-lg group-data-horizontal/tabs:h-9"
           >
-            {tabs.map((label) => (
+            {tabs.map((label, index) => (
               <TabsTrigger
                 key={label}
                 value={label}
                 className="rounded-md px-2 text-xs sm:px-3 sm:text-sm"
               >
                 {label}
+                <Badge className="bg-foreground/10 text-black text-xs">{(peopleByTab[index] ?? departments).length}</Badge>
               </TabsTrigger>
             ))}
           </TabsList>
@@ -166,6 +174,7 @@ function TeamSection() {
             <Dialog
               open={open}
               onOpenChange={(value) => {
+                if (busy) return
                 setOpen(value)
                 setError("")
               }}
@@ -190,6 +199,17 @@ function TeamSection() {
                       autoComplete="email"
                     />
                   </label>
+                  <label className="grid gap-2">
+                    Role
+                    <select
+                      name="role"
+                      defaultValue="Employee"
+                      className="h-9 rounded-lg border bg-background px-2"
+                    >
+                      <option>Employee</option>
+                      <option>Manager</option>
+                    </select>
+                  </label>
                   {error && (
                     <p role="alert" className="text-destructive">
                       {error}
@@ -199,15 +219,24 @@ function TeamSection() {
                     <DialogClose render={<Button variant="outline" />}>
                       Cancel
                     </DialogClose>
-                    <Button type="submit">Invite member</Button>
+                    <Button type="submit" disabled={busy} aria-busy={busy}>
+                      {busy && (
+                        <LoaderCircle className="animate-spin" aria-hidden />
+                      )}
+                      <span role="status">{busy ? "Adding…" : "Add"}</span>
+                    </Button>
                   </DialogFooter>
                 </form>
               </DialogContent>
             </Dialog>
           </div>
         </div>
-        {tabs.map((label, index) => {
-          const rows = groups[index].filter((row) => matches(row, query))
+        {peopleByTab.map((rows, index) => {
+          const label = tabs[index]
+          const headers =
+            index === 0
+              ? ["Name", "Email", "Role", "Added on", "Actions"]
+              : ["Name", "Email", "Role", "Invited on"]
           return (
             <TabsContent
               key={label}
@@ -215,15 +244,15 @@ function TeamSection() {
               className="overflow-hidden rounded-xl border"
             >
               <Table aria-label={label}>
-                <Headers labels={["Name", "Email address", "Role", "Status"]} />
+                <Headers labels={headers} />
                 <TableBody>
                   {rows.map((row) => (
-                    <TableRow key={row.email}>
+                    <TableRow key={row.id}>
                       <TableCell className="px-4 py-3">
                         <div className="flex items-center gap-3 font-medium">
                           <span
                             aria-hidden
-                            className={`grid size-8 place-items-center rounded-full text-xs font-semibold ${colors[groups[index].indexOf(row) % colors.length]}`}
+                            className={`grid size-8 place-items-center rounded-full text-xs font-semibold ${colors[groups[index].findIndex((p) => p.id === row.id) % colors.length]}`}
                           >
                             {row.name
                               .split(/\s+/)
@@ -237,54 +266,128 @@ function TeamSection() {
                       <TableCell className="px-4 text-muted-foreground">
                         {row.email}
                       </TableCell>
-                      <TableCell className="px-4">{row.role}</TableCell>
                       <TableCell className="px-4">
-                        <span
-                          className={`inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-xs font-medium ${["bg-emerald-100 text-emerald-800", "bg-amber-100 text-amber-800", "bg-muted text-muted-foreground"][index]}`}
-                        >
-                          <span className="size-1.5 rounded-full bg-current" />
-                          {row.status}
-                        </span>
+                        <div className="flex items-center gap-2">
+                          {row.role}
+                          {row.id === team.currentUserId && (
+                            <Badge className="bg-emerald-100 text-emerald-800">
+                              Manager
+                            </Badge>
+                          )}
+                        </div>
                       </TableCell>
+                      <TableCell className="px-4">
+                        {dateLabel(row.date)}
+                      </TableCell>
+                      {index === 0 && (
+                        <TableCell className="px-4">
+                          <DropdownMenu>
+                            <DropdownMenuTrigger
+                              aria-label={"Actions for " + row.name}
+                              render={<Button variant="ghost" size="icon-sm" />}
+                            >
+                              <EllipsisVertical aria-hidden="true" />
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                              <DropdownMenuItem>Delete</DropdownMenuItem>
+                              <DropdownMenuItem>Edit</DropdownMenuItem>
+                              <DropdownMenuItem>Report</DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        </TableCell>
+                      )}
                     </TableRow>
                   ))}
-                  {!rows.length && <EmptyRow columns={4} />}
+                  {!rows.length && <EmptyRow columns={headers.length} />}
                 </TableBody>
               </Table>
             </TabsContent>
           )
         })}
+        <TabsContent
+          value={tabs[2]}
+          className="overflow-hidden rounded-xl border"
+        >
+          <Table aria-label={tabs[2]}>
+            <Headers
+              labels={[
+                "Team department",
+                "Invited by",
+                "Invited on",
+                "Response",
+              ]}
+            />
+            <TableBody>
+              {departments.map((row) => (
+                <TableRow key={row.id}>
+                  <TableCell className="px-4 py-3 font-medium">
+                    {row.department}
+                  </TableCell>
+                  <TableCell className="px-4">{row.invitedBy}</TableCell>
+                  <TableCell className="px-4">{dateLabel(row.date)}</TableCell>
+                  <TableCell className="space-x-2 px-4">
+                    <Button
+                      disabled={busy}
+                      size="sm"
+                      onClick={() =>
+                        act(
+                          { action: "respond", id: row.id, status: "accepted" },
+                          "Invitation accepted."
+                        )
+                      }
+                    >
+                      Accept
+                    </Button>
+                    <Button
+                      disabled={busy}
+                      size="sm"
+                      variant="outline"
+                      onClick={() =>
+                        act(
+                          { action: "respond", id: row.id, status: "rejected" },
+                          "Invitation rejected."
+                        )
+                      }
+                    >
+                      Reject
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              ))}
+              {!departments.length && <EmptyRow columns={4} />}
+            </TableBody>
+          </Table>
+        </TabsContent>
       </Tabs>
     </section>
   )
 }
-function CreditSection() {
+function CreditSection({ team, busy, mutate }: SectionProps) {
   const [query, setQuery] = useState("")
-  const [saved, setSaved] = useState(initialCredits)
-  const [draft, setDraft] = useState(initialCredits)
-  const [message, setMessage] = useState("")
-  const dirty = draft.some((v, i) => v !== saved[i])
-  function save() {
-    const invalid = draft.findIndex(
-      (v, i) =>
-        !v.trim() || !Number.isSafeInteger(Number(v)) || Number(v) < usage[i]
-    )
-    if (invalid !== -1) {
-      setMessage(
-        "Enter a whole credit allocation of at least " +
-          usage[invalid] +
-          " for " +
-          members[invalid].name +
-          "."
-      )
-      return
+  const [edits, setEdits] = useState<Record<string, string>>({})
+  const changed = team.members.filter(
+    (m) => m.id in edits && edits[m.id] !== String(m.allocated)
+  )
+  const dirty = changed.length > 0
+  async function save() {
+    try {
+      await mutate({
+        action: "credits",
+        changes: changed.map((m) => ({
+          id: m.id,
+          allocated: edits[m.id].trim() ? Number(edits[m.id]) : null,
+        })),
+      })
+      setEdits({})
+      toast.add({ type: "success", title: "Allocations saved." })
+    } catch (e) {
+      toast.add({
+        type: "error",
+        title: e instanceof Error ? e.message : "Could not save allocations.",
+      })
     }
-    setSaved([...draft])
-    setMessage("Allocations saved.")
   }
-  const visible = members
-    .map((row, index) => ({ row, index }))
-    .filter(({ row }) => matches(row, query))
+  const visible = team.members.filter((m) => matches(m, query))
   return (
     <section aria-labelledby="credits-heading" className="border-t pt-8">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
@@ -311,33 +414,29 @@ function CreditSection() {
             ]}
           />
           <TableBody>
-            {visible.map(({ row, index }) => (
+            {visible.map((row) => (
               <TableRow key={row.email}>
                 <TableCell className="px-4 py-3 font-medium">
                   {row.name}
                 </TableCell>
-                <TableCell className="px-4 tabular-nums">
-                  {usage[index]}
-                </TableCell>
+                <TableCell className="px-4 tabular-nums">{row.used}</TableCell>
                 <TableCell className="px-4">
                   <Input
+                    disabled={busy}
                     type="number"
                     step="1"
-                    min={usage[index]}
+                    min={row.used}
                     aria-label={`Allocated credits for ${row.name}`}
                     className="w-28 rounded-md border-border bg-background tabular-nums"
-                    value={draft[index]}
+                    value={edits[row.id] ?? String(row.allocated)}
                     onChange={(e) => {
-                      setDraft(
-                        draft.map((v, i) => (i === index ? e.target.value : v))
-                      )
-                      setMessage("")
+                      setEdits({ ...edits, [row.id]: e.target.value })
                     }}
                   />
                 </TableCell>
                 <TableCell className="px-4 tabular-nums">
-                  {draft[index] !== ""
-                    ? Number(draft[index]) - usage[index]
+                  {(edits[row.id] ?? String(row.allocated)) !== ""
+                    ? Number(edits[row.id] ?? String(row.allocated)) - row.used
                     : "—"}
                 </TableCell>
               </TableRow>
@@ -347,21 +446,21 @@ function CreditSection() {
         </Table>
       </div>
       <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
-        <p role="status" className="mr-auto text-sm text-muted-foreground">
-          {message}
-        </p>
         <Button
-          disabled={!dirty}
+          disabled={busy || !dirty}
           variant="outline"
           className="rounded-lg"
           onClick={() => {
-            setDraft(saved)
-            setMessage("")
+            setEdits({})
           }}
         >
           Cancel
         </Button>
-        <Button disabled={!dirty} className="rounded-lg px-5" onClick={save}>
+        <Button
+          disabled={busy || !dirty}
+          className="rounded-lg px-5"
+          onClick={save}
+        >
           Save
         </Button>
       </div>
@@ -369,10 +468,59 @@ function CreditSection() {
   )
 }
 export default function DashboardPage() {
+  const [team, setTeam] = useState<Team | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState("")
+  const [attempt, setAttempt] = useState(0)
+  useEffect(() => {
+    const controller = new AbortController()
+    fetch("/api/team", { cache: "no-store", signal: controller.signal })
+      .then(async (response) => {
+        if (!response.ok) throw new Error()
+        const data: Team = await response.json()
+        if (!controller.signal.aborted) setTeam(data)
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setError("Could not load team data.")
+      })
+    return () => controller.abort()
+  }, [attempt])
+  async function mutate(body: Record<string, unknown>) {
+    setBusy(true)
+    try {
+      const response = await fetch("/api/team", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.error || "Update failed.")
+      setTeam(data)
+    } finally {
+      setBusy(false)
+    }
+  }
+  if (!team)
+    return (
+      <div role="status" className="p-8">
+        {error || "Loading team…"}{" "}
+        {error && (
+          <Button
+            onClick={() => {
+              setError("")
+              setAttempt(attempt + 1)
+            }}
+          >
+            Retry
+          </Button>
+        )}
+      </div>
+    )
+
   return (
     <div className="mx-auto grid w-full max-w-[1480px] min-w-0 gap-9 px-4 py-6 sm:px-7 lg:px-10 lg:py-10">
-      <TeamSection />
-      <CreditSection />
+      <TeamSection team={team} busy={busy} mutate={mutate} />
+      <CreditSection team={team} busy={busy} mutate={mutate} />
     </div>
   )
 }

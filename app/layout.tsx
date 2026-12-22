@@ -9,6 +9,7 @@ import {
   SidebarProvider,
   SidebarTrigger,
 } from "@/components/ui/sidebar"
+import { Toaster } from "@/components/ui/toast"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
 
@@ -40,6 +41,7 @@ export default function RootLayout({
     >
       <body>
         <ThemeProvider>
+          <Toaster />
           <TooltipProvider>
             <SidebarProvider
               className="flex-col md:flex-row"

@@ -130,3 +130,25 @@
     @apply font-sans;
     }
 }
+
+.team [data-slot="table-container"] {
+  --header-height: 2.5rem;
+  --row-height: 3.625rem;
+}
+
+.team [data-slot="table-container"]:has(tbody > tr:nth-child(6)) {
+  max-height: calc(var(--header-height) + 5 * var(--row-height));
+  overflow-y: auto;
+}
+
+.team thead {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  height: var(--header-height);
+  background: var(--muted);
+}
+
+.team tbody > tr {
+  height: var(--row-height);
+}
