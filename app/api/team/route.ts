@@ -1,6 +1,12 @@
 import { readFile, writeFile, rename } from "node:fs/promises"
 import { join } from "node:path"
 import type { Team } from "@/lib/team"
+import {
+  creditTypes,
+  summarizePool,
+  memberBalance,
+  setMemberAllocation,
+} from "@/lib/allocation"
 
 const file = join(process.cwd(), "data", "team.json")
 const read = async (): Promise<Team> => JSON.parse(await readFile(file, "utf8"))
@@ -67,8 +73,14 @@ function apply(team: Team, body: Record<string, unknown>) {
     case "delete": {
       if (body.id === team.currentUserId)
         throw new RequestError("You cannot remove yourself.")
-      if (!team.members.some((m) => m.id === body.id))
-        throw new RequestError("Member not found.", 404)
+      const member = team.members.find((m) => m.id === body.id)
+      if (!member) throw new RequestError("Member not found.", 404)
+      for (const type of creditTypes) {
+        team.allocation.pools[type].formerUsed +=
+          type === "Lookup/IDs"
+            ? member.used
+            : (member.credits?.[type]?.used ?? 0)
+      }
       team.members = team.members.filter((m) => m.id !== body.id)
       break
     }
@@ -81,21 +93,72 @@ function apply(team: Team, body: Record<string, unknown>) {
       invite.status = body.status
       break
     }
+    case "allocationEnabled": {
+      if (typeof body.enabled !== "boolean")
+        throw new RequestError("Invalid allocation setting.")
+      team.allocation.enabled = body.enabled
+      break
+    }
     case "credits": {
-      if (!Array.isArray(body.changes))
+      if ("unallocatedAccess" in body) {
+        const actor = team.members.find(
+          (member) => member.id === team.currentUserId
+        )
+        if (actor?.role !== "Manager")
+          throw new RequestError(
+            "Only managers can change unallocated credit access.",
+            403
+          )
+        if (typeof body.unallocatedAccess !== "boolean")
+          throw new RequestError("Invalid unallocated credit access setting.")
+        team.allocation.unallocatedAccess = body.unallocatedAccess
+      }
+      const enabled = body.enabled ?? team.allocation.enabled
+      if (typeof enabled !== "boolean")
+        throw new RequestError("Invalid allocation setting.")
+      const removals = body.removals ?? []
+      if (!Array.isArray(body.changes) || !Array.isArray(removals))
         throw new RequestError("Invalid allocations.")
+      if (
+        !team.allocation.enabled &&
+        !enabled &&
+        (body.changes.length || removals.length)
+      )
+        throw new RequestError("Allocation editing is off.", 409)
+      for (const id of removals) {
+        const member = team.members.find((m) => m.id === id)
+        if (!member) throw new RequestError("Member not found.", 404)
+        for (const type of creditTypes)
+          setMemberAllocation(member, type, memberBalance(member, type).used)
+        member.removedFromAllocation = true
+      }
       for (const change of body.changes) {
         const member = team.members.find((m) => m.id === change?.id)
+        const type = change?.type ?? "Lookup/IDs"
         if (
           !member ||
+          member.removedFromAllocation ||
+          !creditTypes.includes(type) ||
           !Number.isSafeInteger(change.allocated) ||
-          change.allocated < member.used
+          change.allocated < memberBalance(member, type).used
         )
           throw new RequestError(
-            "Each allocation must be a whole number covering the member’s used credits."
+            "Each allocation must cover used credits and be a whole number."
           )
-        member.allocated = change.allocated
+        setMemberAllocation(member, type, change.allocated)
       }
+      for (const type of creditTypes) {
+        if (
+          summarizePool(
+            team.allocation.pools[type],
+            team.members.map((m) => memberBalance(m, type))
+          ).unallocated < 0
+        )
+          throw new RequestError(
+            "Total allocations exceed the " + type + " pool."
+          )
+      }
+      team.allocation.enabled = enabled
       break
     }
     default:

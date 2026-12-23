@@ -1,3 +1,4 @@
+import type { AllocationSettings, Balance, CreditType } from "./allocation"
 export type Person = {
   id: string
   name: string
@@ -5,7 +6,11 @@ export type Person = {
   role: "Manager" | "Employee"
   date: string
 }
-export type Member = Person & { used: number; allocated: number }
+export type Member = Person &
+  Balance & {
+    removedFromAllocation?: boolean
+    credits?: Partial<Record<Exclude<CreditType, "Lookup/IDs">, Balance>>
+  }
 export type DepartmentInvite = {
   id: string
   department: string
@@ -14,6 +19,7 @@ export type DepartmentInvite = {
   status: "pending" | "accepted" | "rejected"
 }
 export type Team = {
+  allocation: AllocationSettings
   currentUserId: string
   members: Member[]
   pendingInvites: Person[]

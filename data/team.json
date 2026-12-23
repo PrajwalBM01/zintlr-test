@@ -8,7 +8,29 @@
       "role": "Manager",
       "date": "2026-12-01",
       "used": 840,
-      "allocated": 2000
+      "allocated": 1840,
+      "credits": {
+        "Personality": {
+          "used": 18,
+          "allocated": 50
+        },
+        "Domain Search": {
+          "used": 350,
+          "allocated": 820
+        },
+        "Local Search": {
+          "used": 110,
+          "allocated": 230
+        },
+        "Number of Lists": {
+          "used": 15,
+          "allocated": 36
+        },
+        "No. of Tag Types": {
+          "used": 5,
+          "allocated": 14
+        }
+      }
     },
     {
       "id": "maya-chen",
@@ -17,7 +39,29 @@
       "role": "Employee",
       "date": "2026-12-02",
       "used": 625,
-      "allocated": 1500
+      "allocated": 725,
+      "credits": {
+        "Personality": {
+          "used": 110,
+          "allocated": 220
+        },
+        "Domain Search": {
+          "used": 210,
+          "allocated": 640
+        },
+        "Local Search": {
+          "used": 85,
+          "allocated": 195
+        },
+        "Number of Lists": {
+          "used": 12,
+          "allocated": 28
+        },
+        "No. of Tag Types": {
+          "used": 4,
+          "allocated": 12
+        }
+      }
     },
     {
       "id": "noah-patel",
@@ -26,7 +70,29 @@
       "role": "Employee",
       "date": "2026-12-03",
       "used": 380,
-      "allocated": 1000
+      "allocated": 1005,
+      "credits": {
+        "Personality": {
+          "used": 80,
+          "allocated": 175
+        },
+        "Domain Search": {
+          "used": 180,
+          "allocated": 530
+        },
+        "Local Search": {
+          "used": 60,
+          "allocated": 140
+        },
+        "Number of Lists": {
+          "used": 10,
+          "allocated": 24
+        },
+        "No. of Tag Types": {
+          "used": 3,
+          "allocated": 10
+        }
+      }
     },
     {
       "id": "sofia-reed",
@@ -35,7 +101,91 @@
       "role": "Employee",
       "date": "2026-12-04",
       "used": 240,
-      "allocated": 750
+      "allocated": 290,
+      "credits": {
+        "Personality": {
+          "used": 95,
+          "allocated": 185
+        },
+        "Domain Search": {
+          "used": 200,
+          "allocated": 580
+        },
+        "Local Search": {
+          "used": 70,
+          "allocated": 170
+        },
+        "Number of Lists": {
+          "used": 14,
+          "allocated": 32
+        },
+        "No. of Tag Types": {
+          "used": 5,
+          "allocated": 10
+        }
+      }
+    },
+    {
+      "id": "jordan-lee",
+      "name": "Jordan Lee",
+      "email": "jordan.lee@example.com",
+      "role": "Employee",
+      "date": "2026-12-05",
+      "used": 410,
+      "allocated": 960,
+      "credits": {
+        "Personality": {
+          "used": 120,
+          "allocated": 250
+        },
+        "Domain Search": {
+          "used": 270,
+          "allocated": 700
+        },
+        "Local Search": {
+          "used": 120,
+          "allocated": 250
+        },
+        "Number of Lists": {
+          "used": 16,
+          "allocated": 30
+        },
+        "No. of Tag Types": {
+          "used": 6,
+          "allocated": 12
+        }
+      }
+    },
+    {
+      "id": "priya-shah",
+      "name": "Priya Shah",
+      "email": "priya.shah@example.com",
+      "role": "Employee",
+      "date": "2026-12-06",
+      "used": 310,
+      "allocated": 850,
+      "credits": {
+        "Personality": {
+          "used": 65,
+          "allocated": 150
+        },
+        "Domain Search": {
+          "used": 195,
+          "allocated": 490
+        },
+        "Local Search": {
+          "used": 55,
+          "allocated": 145
+        },
+        "Number of Lists": {
+          "used": 9,
+          "allocated": 22
+        },
+        "No. of Tag Types": {
+          "used": 8,
+          "allocated": 8
+        }
+      }
     }
   ],
   "pendingInvites": [
@@ -60,7 +210,7 @@
       "department": "Product Design",
       "invitedBy": "Sam Ellis",
       "date": "2026-12-18",
-      "status": "pending"
+      "status": "accepted"
     },
     {
       "id": "department-1",
@@ -69,5 +219,35 @@
       "date": "2026-12-18",
       "status": "pending"
     }
-  ]
+  ],
+  "allocation": {
+    "unallocatedAccess": false,
+    "enabled": true,
+    "pools": {
+      "Lookup/IDs": {
+        "purchased": 8000,
+        "formerUsed": 250
+      },
+      "Personality": {
+        "purchased": 2000,
+        "formerUsed": 40
+      },
+      "Domain Search": {
+        "purchased": 5000,
+        "formerUsed": 80
+      },
+      "Local Search": {
+        "purchased": 1500,
+        "formerUsed": 25
+      },
+      "Number of Lists": {
+        "purchased": 200,
+        "formerUsed": 5
+      },
+      "No. of Tag Types": {
+        "purchased": 80,
+        "formerUsed": 2
+      }
+    }
+  }
 }
