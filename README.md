@@ -17,7 +17,9 @@ Open [localhost:3000](http://localhost:3000). Next.js runs the page and its API 
 
 | Path | Responsibility |
 | --- | --- |
-| [app/page.tsx](app/page.tsx) | Loads the dashboard. `TeamSection` handles members and invites. `CreditSection` handles allocation search, editing, and saving. |
+| [app/page.tsx](app/page.tsx) | Fetches the team, handles loading and retry, and sends updates to the API for both sections. |
+| [team-section.tsx](components/dashboard/team-section.tsx) | Displays members and invites and handles invitation actions. |
+| [credit-section.tsx](components/dashboard/credit-section.tsx) | Handles allocation search, draft edits, validation, and Save and Cancel. |
 | [app/api/team/route.ts](app/api/team/route.ts) | Reads the team on GET and validates changes on POST before saving them. |
 | [data/team.json](data/team.json) | Stores members, invites, purchased credits, past usage, and saved settings. |
 | [lib/team.ts](lib/team.ts) and [lib/allocation.ts](lib/allocation.ts) | Define the data types and the credit calculations used by the page and the API. |
