@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState, type FormEvent } from "react"
+import { useEffect, useState, type SubmitEvent } from "react"
 import { Search, UserPlus, EllipsisVertical, LoaderCircle } from "lucide-react"
 import type { Member, Team } from "@/lib/team"
 import { toast } from "@/components/ui/toast"
@@ -127,7 +127,7 @@ function TeamSection({ team, busy, mutate }: SectionProps) {
   const [query, setQuery] = useState("")
   const [open, setOpen] = useState(false)
   const [error, setError] = useState("")
-  async function invite(event: FormEvent<HTMLFormElement>) {
+  async function invite(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
     const fields = new FormData(event.currentTarget)
     setError("")

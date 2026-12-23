@@ -39,7 +39,7 @@
       "role": "Employee",
       "date": "2026-12-02",
       "used": 625,
-      "allocated": 725,
+      "allocated": 825,
       "credits": {
         "Personality": {
           "used": 110,
@@ -70,7 +70,7 @@
       "role": "Employee",
       "date": "2026-12-03",
       "used": 380,
-      "allocated": 1005,
+      "allocated": 390,
       "credits": {
         "Personality": {
           "used": 80,
@@ -101,7 +101,7 @@
       "role": "Employee",
       "date": "2026-12-04",
       "used": 240,
-      "allocated": 290,
+      "allocated": 245,
       "credits": {
         "Personality": {
           "used": 95,
@@ -152,7 +152,7 @@
         },
         "No. of Tag Types": {
           "used": 6,
-          "allocated": 12
+          "allocated": 6
         }
       }
     },
