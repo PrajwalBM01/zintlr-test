@@ -2,6 +2,12 @@
 
 A Next.js dashboard where a manager can search team members, invite colleagues, and distribute six types of credits. Each credit type has its own budget. The demo opens as Alex Morgan, manager of a six-person team.
 
+## Live demo limitations
+
+On the Vercel demo, you can browse the team, search for a member, and edit a credit allocation to preview how the totals change. **Save** inside a cell stages the edit in your browser. The **Save** button at the bottom of the section tries to update the team file and shows an error. Refreshing the page discards the draft.
+
+The API stores team data in `data/team.json`. Vercel Functions can read this bundled file, but the deployed project files are read-only. This also prevents saving invitations and changes to allocation settings. To try the full workflow and keep your changes after a refresh, [run the app locally](#run-locally), where the API can update the file. [Vercel filesystem documentation](https://vercel.com/docs/functions/runtimes#file-system-support)
+
 ## Run locally
 
 Use Node.js 22 and npm. From the repository root, run:

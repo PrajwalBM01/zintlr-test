@@ -79,6 +79,7 @@ export function TeamSection({ team, busy, mutate }: SectionProps) {
   const [query, setQuery] = useState("")
   const [open, setOpen] = useState(false)
   const [error, setError] = useState("")
+
   async function invite(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
     const fields = new FormData(event.currentTarget)
@@ -93,6 +94,7 @@ export function TeamSection({ team, busy, mutate }: SectionProps) {
       setError(e instanceof Error ? e.message : "Could not add invite.")
     }
   }
+
   async function act(body: Record<string, unknown>, message: string) {
     try {
       await mutate(body)
@@ -112,6 +114,7 @@ export function TeamSection({ team, busy, mutate }: SectionProps) {
     (row) =>
       row.status === "pending" && matches(query, row.department, row.invitedBy)
   )
+  
   return (
     <section aria-labelledby="team-heading" className="team">
       <h1

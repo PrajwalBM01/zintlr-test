@@ -72,6 +72,7 @@ export default function DashboardPage() {
       setBusy(false)
     }
   }
+  
   if (!team && !error) return <DashboardSkeleton />
   if (!team)
     return (

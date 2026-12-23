@@ -190,6 +190,13 @@
   ],
   "pendingInvites": [
     {
+      "id": "aeb57df2-7dbe-49e8-8b96-66f4737975b3",
+      "name": "Prajwal BM",
+      "email": "bmprajwaldvg@gmail.com",
+      "role": "Employee",
+      "date": "2026-12-23"
+    },
+    {
       "id": "leo-park",
       "name": "Leo Park",
       "email": "leo.park@example.com",
